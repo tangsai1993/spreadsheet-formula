@@ -1,26 +1,34 @@
-// One reusable spreadsheet formula, with example, when-to-use and traps.
+// Weekly totals without rebuilding a pivot table every time.
+// Pure Node entry: writes entry.txt and prints the same text.
 import { mkdirSync, writeFileSync } from "node:fs";
-const entry = `FORMULA (Google Sheets, paste in D2):
-=QUERY(A2:C,"select A,sum(C) where B='paid' group by A order by sum(C) desc label A'Customer',sum(C)'Paid total'",0)
 
-EXAMPLE
-Customer | Status | Amount
-Ana      | paid   | 120
-Ben      | unpaid | 80
-Ana      | paid   | 30
-Ben      | paid   | 50
--> Ana 150 / Ben 50 (unpaid rows excluded, sorted high to low)
+const lines = [
+  "PASTE THIS IN GOOGLE SHEETS CELL D2:",
+  "=QUERY(A2:C,\"select A,sum(C) where B='paid' group by A order by sum(C) desc label A'Customer',sum(C)'Paid total'\",0)",
+  "",
+  "WHAT IT DOES",
+  "Columns A/B/C are Customer / Status / Amount. The formula keeps",
+  "only rows whose status is paid, groups them by customer, sums the",
+  "amounts, and sorts the biggest payer first. Add new rows at the",
+  "bottom and the totals update on their own — nothing to refresh.",
+  "",
+  "TINY EXAMPLE",
+  "Ana paid 120, Ben unpaid 80, Ana paid 30, Ben paid 50",
+  "Result: Ana 150, then Ben 50. The unpaid row never counts.",
+  "",
+  "GOTCHAS THAT EAT THE HOUR YOU SAVED",
+  "1. Amounts typed as text sum to zero; format column C as numbers.",
+  "2. Status matching is exact: Paid or 'paid ' with a trailing",
+  "   space is skipped without any warning.",
+  "3. Keep the range open-ended (A2:C), not A2:C100, or later rows",
+  "   silently fall out of the totals.",
+  "4. Leave the cells under and beside D2 empty; the result spills",
+  "   into them and Sheets shows #REF! when blocked.",
+  "5. Excel has no QUERY function; there, use SUMIFS per customer.",
+];
 
-WHEN TO USE
-You re-pivot the same sales/expense log every week or month: this one cell rebuilds the per-customer paid totals instantly when rows are added, no pivot table to refresh or re-drag.
-
-ERROR CHECKLIST
-- Amounts stored as text ("120" with a leading apostrophe) sum to 0: reformat column C as numbers.
-- Status must match exactly: "Paid" or "paid " (trailing space) is silently excluded.
-- Keep the range A2:C open-ended so new rows are included; a fixed A2:C100 drops later rows.
-- Leave the cells below/right of the formula empty, or Sheets reports #REF! (array result was not expanded).
-- In Excel there is no QUERY: use a PivotTable or SUMIFS per customer instead.`;
-const dir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-mkdirSync(dir, { recursive: true });
-writeFileSync(dir + "/entry.txt", entry + "\n");
-console.log(entry);
+const text = lines.join("\n");
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+mkdirSync(outDir, { recursive: true });
+writeFileSync(outDir + "/entry.txt", text + "\n");
+console.log(text);
